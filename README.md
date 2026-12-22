@@ -102,6 +102,106 @@ flowchart TD
     App -- "8. Stream Video (Preload)" --> CDN
 ```
 
+### Sơ đồ Cơ sở dữ liệu (Database Schema — ERD)
+
+```mermaid
+erDiagram
+    USERS ||--o{ OTP_VERIFICATIONS : "verifies"
+    USERS ||--o{ VIDEOS : "uploads"
+    USERS ||--o{ COMMENTS : "writes"
+    USERS ||--o{ LIKES : "gives"
+    USERS ||--o{ BOOKMARKS : "saves"
+    USERS ||--o{ NOTIFICATIONS : "receives"
+    USERS ||--o{ FOLLOWS : "follows / followed_by"
+    USERS ||--o{ CONVERSATION_PARTICIPANTS : "joins"
+    USERS ||--o{ MESSAGES : "sends"
+    CONVERSATIONS ||--o{ CONVERSATION_PARTICIPANTS : "has"
+    CONVERSATIONS ||--o{ MESSAGES : "contains"
+    CONVERSATIONS ||--o{ CALL_LOGS : "records"
+    USERS ||--o{ CALL_LOGS : "initiates / receives"
+    VIDEOS ||--o{ COMMENTS : "has"
+    VIDEOS ||--o{ LIKES : "receives"
+    VIDEOS ||--o{ BOOKMARKS : "saved_in"
+    VIDEOS ||--o{ MESSAGES : "shared_in_chat"
+    VIDEOS ||--o{ VIDEO_HASHTAGS : "tagged_with"
+    HASHTAGS ||--o{ VIDEO_HASHTAGS : "contains"
+
+    USERS {
+        uuid id PK
+        string username UK
+        string email UK
+        string phone UK
+        string password_hash
+        string auth_provider
+        string display_name
+        string avatar_url
+        boolean is_verified
+        boolean show_active_status
+        timestamp last_active_at
+        int followers_count
+        int following_count
+    }
+
+    OTP_VERIFICATIONS {
+        uuid id PK
+        uuid user_id FK
+        string email
+        string otp_hash
+        string purpose
+        int attempts
+        timestamp expires_at
+    }
+
+    VIDEOS {
+        uuid id PK
+        uuid user_id FK
+        string video_url
+        string thumbnail_url
+        string caption
+        string moderation_status
+        string moderation_reason
+        boolean allow_download
+        int duration_sec
+        int views_count
+        int likes_count
+        int comments_count
+        int shares_count
+    }
+
+    COMMENTS {
+        uuid id PK
+        uuid video_id FK
+        uuid user_id FK
+        uuid parent_id FK
+        string content
+    }
+
+    CONVERSATIONS {
+        uuid id PK
+        uuid last_message_id FK
+        timestamp updated_at
+    }
+
+    MESSAGES {
+        uuid id PK
+        uuid conversation_id FK
+        uuid sender_id FK
+        uuid shared_video_id FK
+        string content
+        string message_type
+    }
+
+    CALL_LOGS {
+        uuid id PK
+        uuid conversation_id FK
+        uuid caller_id FK
+        uuid callee_id FK
+        string call_type
+        string status
+        int duration_sec
+    }
+```
+
 ### Bộ Công nghệ & Phần mềm Sử dụng
 - **Mobile Frontend:** Flutter (Dart), `flutter_riverpod`, `go_router`, `google_sign_in`, `supabase_flutter`, `flutter_secure_storage`, `video_player` / `media_kit`, `camera`, `video_compress`, `dio`, `gal`, `livekit_client`, `flutter_callkit_incoming`, `firebase_messaging`.
 - **Backend & Database:** Supabase (**PostgreSQL** + Realtime + Presence + **Row-Level Security**) + API Server **Node.js (NestJS/Express)** + **Nodemailer / Resend** (gửi OTP Gmail).
@@ -137,6 +237,7 @@ Toàn bộ giao diện Echo đồng bộ theo bảng màu từ logo chính thứ
 
 ## 6. Cấu trúc Tài liệu & Tài nguyên trong Repository
 
+- [`docs/PRODUCT_ANALYSIS.md`](docs/PRODUCT_ANALYSIS.md) — Bản phân tích toàn diện đề tài Echo (kèm đầy đủ sơ đồ Kiến trúc, ERD, Tâm lý người dùng, Chiến lược khác biệt hóa & Lộ trình).
 - [`docs/TECHNICAL_SPEC.md`](docs/TECHNICAL_SPEC.md) — Đặc tả kỹ thuật chi tiết: Quy trình PC-to-Phone, Sequence Diagrams, PostgreSQL DDL (15 bảng + Index + Trigger + RLS), API Endpoints, Realtime Channels & Bảo mật `.env`.
 - [`docs/Phan_Tich_De_Tai_Echo.docx`](docs/Phan_Tich_De_Tai_Echo.docx) — Báo cáo phân tích toàn diện đề tài Echo (chuẩn Word Times New Roman).
 - [`docs/Phan_Tich_Ten_Va_Logo_Echo.docx`](docs/Phan_Tich_Ten_Va_Logo_Echo.docx) — Báo cáo phân tích đặt tên thương hiệu Echo và giải phẫu bộ nhận diện Logo chính thức.
