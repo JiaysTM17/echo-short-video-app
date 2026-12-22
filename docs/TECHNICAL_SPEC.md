@@ -525,3 +525,111 @@ CREATE POLICY "Only participants can read messages" ON messages
      flutter build apk --release --split-per-abi --dart-define-from-file=env.prod.json
      ```
    - Lệnh `--split-per-abi` giúp tách riêng bản `arm64-v8a` cho điện thoại Android hiện đại, dung lượng file `.apk` giảm xuống chỉ còn **~20–25MB**, cài nhanh và chạy mượt tối đa.
+
+---
+
+## 9. Kiểm toán Full-Stack Bổ sung (Hoàn thiện 100% Trước Khi Lập trình)
+
+Qua rà soát chéo toàn bộ tầng **Database — Backend — API — Frontend — Công cụ**, dưới đây là các thành phần bổ sung bắt buộc để hệ thống chạy thông suốt từ đầu đến cuối không bị thiếu hụt khi code:
+
+### A. Bảng SQL & Triggers Bổ sung (PostgreSQL)
+
+```sql
+-- Bổ sung quyền riêng tư tin nhắn/cuộc gọi & nhắc nghỉ trên bảng users
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS allow_dm_from VARCHAR(20) NOT NULL DEFAULT 'everyone' CHECK (allow_dm_from IN ('everyone', 'friends', 'none')),
+    ADD COLUMN IF NOT EXISTS allow_call_from VARCHAR(20) NOT NULL DEFAULT 'friends' CHECK (allow_call_from IN ('everyone', 'friends', 'none')),
+    ADD COLUMN IF NOT EXISTS daily_watch_limit_min INT DEFAULT 0;
+
+-- Lưu Refresh Token (hỗ trợ đăng xuất & thu hồi phiên theo từng thiết bị)
+CREATE TABLE refresh_tokens (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL,
+    device_name VARCHAR(100),
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Lưu FCM Device Token để bắn Push Notification & đổ chuông cuộc gọi đến
+CREATE TABLE user_devices (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    fcm_token TEXT UNIQUE NOT NULL,
+    platform VARCHAR(20) NOT NULL CHECK (platform IN ('android', 'ios')),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Lưu lượt thích bình luận
+CREATE TABLE comment_likes (
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    comment_id UUID NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, comment_id)
+);
+
+-- Trigger tự động cập nhật comments_count & followers_count / following_count
+CREATE OR REPLACE FUNCTION update_video_comments_count() RETURNS TRIGGER AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        UPDATE videos SET comments_count = comments_count + 1 WHERE id = NEW.video_id;
+    ELSIF TG_OP = 'DELETE' THEN
+        UPDATE videos SET comments_count = GREATEST(comments_count - 1, 0) WHERE id = OLD.video_id;
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_video_comments_count
+AFTER INSERT OR DELETE ON comments
+FOR EACH ROW EXECUTE FUNCTION update_video_comments_count();
+
+CREATE OR REPLACE FUNCTION update_follow_counts() RETURNS TRIGGER AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        UPDATE users SET following_count = following_count + 1 WHERE id = NEW.follower_id;
+        UPDATE users SET followers_count = followers_count + 1 WHERE id = NEW.following_id;
+    ELSIF TG_OP = 'DELETE' THEN
+        UPDATE users SET following_count = GREATEST(following_count - 1, 0) WHERE id = OLD.follower_id;
+        UPDATE users SET followers_count = GREATEST(followers_count - 1, 0) WHERE id = OLD.following_id;
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_follow_counts
+AFTER INSERT OR DELETE ON follows
+FOR EACH ROW EXECUTE FUNCTION update_follow_counts();
+```
+
+### B. Các API Endpoints Bổ sung (Hoàn chỉnh Luồng Auth, Profile, Comment, Chat & Live)
+
+| Nhóm | Method & Endpoint | Chức năng |
+| :--- | :--- | :--- |
+| **Auth** | `POST /api/v1/auth/login` | Đăng nhập bằng Gmail/SĐT + Mật khẩu (kèm khóa brute-force 5 lần) |
+| **Auth** | `POST /api/v1/auth/refresh` | Cấp lại `Access Token` mới từ `Refresh Token` |
+| **Auth** | `POST /api/v1/auth/logout` | Thu hồi `Refresh Token` và xóa `fcm_token` của thiết bị |
+| **Auth** | `POST /api/v1/auth/reset-password` | Đặt lại mật khẩu mới sau khi xác thực OTP Gmail |
+| **Auth** | `PATCH /api/v1/auth/change-password` | Đổi mật khẩu (bắt buộc kiểm tra mật khẩu cũ) |
+| **User** | `GET /api/v1/users/:id` & `PATCH /api/v1/users/me` | Xem trang cá nhân & cập nhật Avatar/Bio/Username |
+| **User** | `POST /api/v1/users/me/fcm-token` | Lưu FCM token thiết bị khi mở app để nhận Push & Call |
+| **Comment** | `POST /api/v1/comments/:id/like` & `DELETE /api/v1/comments/:id` | Thả tim hoặc xóa bình luận đúng phân quyền |
+| **Chat** | `GET /api/v1/conversations` & `POST /api/v1/conversations` | Lấy danh sách Inbox & mở/tạo phòng chat 1-1 |
+| **Live** | `GET /api/v1/lives/active` | Lấy danh sách các phiên Livestream đang phát |
+| **Live** | `POST /api/v1/lives/:id/pin-comment` | Chủ phòng ghim câu hỏi lên đầu khung chat Live |
+| **Live** | `POST /api/v1/lives/:id/cohost` | Mời/hủy mời người xem lên chia đôi màn hình Co-host |
+
+### C. Danh sách Thư viện Đầy đủ cho Backend (`package.json`) & Frontend (`pubspec.yaml`)
+
+- **Backend (Node.js + NestJS/Express — `package.json`):**
+  - Core & DB: `express` (hoặc `@nestjs/core`), `@supabase/supabase-js`, `pg`, `zod` (validation), `dotenv`, `express-rate-limit`
+  - Auth & Email: `bcrypt`, `jsonwebtoken`, `google-auth-library` (xác thực Google `idToken`), `nodemailer`, `handlebars` (render `templates/email_otp_template.html`)
+  - AI, Media & Storage: `@google/genai` (Gemini Flash-Lite & Flash), `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner` (Cloudflare R2), `fluent-ffmpeg` (Key-frame & H.264 HLS)
+  - Realtime Call, Live & Push: `livekit-server-sdk` (cấp Token Call/Live & ngắt phòng khi AI báo vi phạm), `firebase-admin` (gửi FCM Notification & Incoming Call)
+- **Frontend bổ sung (Flutter — `pubspec.yaml`):**
+  - Ngoài các gói đã liệt kê (`flutter_riverpod`, `go_router`, `google_sign_in`, `supabase_flutter`, `flutter_secure_storage`, `video_player`, `camera`, `video_compress`, `dio`, `gal`, `livekit_client`, `flutter_callkit_incoming`, `firebase_messaging`), cần thêm:
+    - `connectivity_plus`: Phát hiện mất/có mạng để khóa thao tác offline và tự nối lại Realtime.
+    - `wakelock_plus`: Giữ màn hình không tự tắt khi đang xem video dài, gọi Video Call hoặc xem Livestream.
+    - `permission_handler`: Xin quyền Camera/Micro/Storage/Notification đúng thời điểm (hỗ trợ Android 13+).
+    - `shared_preferences` & `intl`: Lưu cấu hình giao diện cục bộ (nhắc nghỉ, tab đang chọn) và định dạng ngày giờ/số lượt xem.
