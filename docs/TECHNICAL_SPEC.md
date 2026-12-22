@@ -336,7 +336,32 @@ CREATE TABLE reports (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 8. Trigger Cập nhật Bộ đếm Tự động (Tránh sai số khi nhiều người bấm cùng lúc)
+-- 8. Bảng Phát trực tiếp (Livestream 1-to-Many) & Bình luận Live
+CREATE TABLE livestreams (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    host_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title VARCHAR(150) NOT NULL,
+    room_name VARCHAR(100) UNIQUE NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'live' CHECK (status IN ('live', 'ended', 'terminated_by_ai')),
+    viewer_count INT NOT NULL DEFAULT 0 CHECK (viewer_count >= 0),
+    peak_viewers INT NOT NULL DEFAULT 0,
+    likes_count INT NOT NULL DEFAULT 0,
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    ended_at TIMESTAMPTZ
+);
+CREATE INDEX idx_livestreams_active ON livestreams(status, started_at DESC);
+
+CREATE TABLE live_comments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    livestream_id UUID NOT NULL REFERENCES livestreams(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    content VARCHAR(300) NOT NULL,
+    is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_live_comments_stream ON live_comments(livestream_id, created_at DESC);
+
+-- 9. Trigger Cập nhật Bộ đếm Tự động (Tránh sai số khi nhiều người bấm cùng lúc)
 CREATE OR REPLACE FUNCTION update_video_likes_count() RETURNS TRIGGER AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
@@ -396,6 +421,10 @@ CREATE POLICY "Only participants can read messages" ON messages
 | **Search** | `GET /api/v1/search?q=...&type=all` | Tìm kiếm theo tab `all | video | user | hashtag` |
 | **Chat** | `POST /api/v1/conversations/:id/messages` | Qua AI Text Guard (<200ms) -> Lưu DB -> Broadcast Realtime |
 | **Call** | `POST /api/v1/calls/token` | Cấp LiveKit/Zego Token sau khi kiểm tra không bị Block & đúng quyền riêng tư |
+| **Live** | `POST /api/v1/lives/start` | AI duyệt tiêu đề (<200ms), tạo phòng LiveKit, gửi Push Notification cho Follower |
+| **Live** | `POST /api/v1/lives/:id/token` | Cấp Token xem Live (hoặc quyền `canPublish` khi chủ phòng mời Co-host) |
+| **Live** | `POST /api/v1/lives/:id/comments` | Qua AI Text Guard (<200ms) -> Lưu DB -> Broadcast lên màn hình phòng Live |
+| **Live** | `POST /api/v1/lives/:id/end` | Kết thúc phiên Live, lưu thống kê `peak_viewers` và thời lượng |
 | **User** | `POST /api/v1/users/:id/follow` | Theo dõi / Bỏ theo dõi người dùng |
 | **User** | `POST /api/v1/users/:id/block` | Chặn / Bỏ chặn người dùng (ẩn video + khóa chat/call) |
 | **User** | `GET /api/v1/users/me/history` | Lấy hoặc xóa lịch sử video đã xem (`watch_history`) |
@@ -409,6 +438,7 @@ CREATE POLICY "Only participants can read messages" ON messages
 - `feed:published`: Đẩy thông báo ngay khi video mới chuyển từ `pending` -> `approved`.
 - `video:{video_id}:comments`: Cập nhật bình luận mới ngay lập tức trên Bottom Sheet.
 - `chat:{conversation_id}`: Nhận tin nhắn mới, trạng thái `typing`, `seen` và tín hiệu cuộc gọi đến.
+- `live:{livestream_id}`: Nhận bình luận Live, thả tim bay, ghim câu hỏi, số người đang xem và tín hiệu mời Co-host.
 
 ---
 

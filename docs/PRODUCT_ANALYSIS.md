@@ -138,13 +138,24 @@ Tài liệu này phân tích toàn diện đề tài xây dựng ứng dụng vi
 - **Báo cáo vi phạm (Report):**
   - Cho phép người dùng báo cáo bổ sung video, bình luận hoặc tài khoản nếu lọt lưới kiểm duyệt theo các lý do cụ thể (Spam, Nội dung nhạy cảm, Quấy rối, Bản quyền).
 
+#### 8. Phát trực tiếp & Tương tác Thời gian thực (Livestream 1-to-Many)
+- **Phát sóng trực tiếp độ trễ thấp (< 1 giây qua LiveKit WebRTC):**
+  - Chủ kênh nhập tiêu đề phiên Live (qua AI Text Guard < 200ms), chọn chế độ hiển thị, chuyển đổi camera trước/sau, bật/tắt Micro/Flash và theo dõi số lượng người đang xem (Concurrent Viewers) theo thời gian thực.
+  - Tự động gửi **Push Notification** cho những người đang Follow khi Creator bắt đầu phát trực tiếp.
+- **Tương tác Trực tiếp giữa Người xem & Nhà sáng tạo:**
+  - **Live Chat Real-time & AI Guard:** Khung chat trôi mượt mà trong phòng Live, mọi bình luận đều đi qua **AI Text Guard (< 200ms)** để chặn ngôn từ độc hại/spam trước khi hiển thị cho cả phòng.
+  - **Thả tim bay đồng bộ (Floating Reactions):** Người xem chạm màn hình gửi biểu cảm/tim bay liên tục theo thời gian thực.
+  - **Ghim câu hỏi / bình luận (Pin Comment):** Chủ phòng Live ghim câu hỏi hay của khán giả lên đầu khung chat để tập trung trả lời.
+  - **Giao lưu đồng phát (Co-host / Guest Invite):** Cho phép chủ phòng mời 1 người xem hoặc bạn bè lên chia đôi màn hình trò chuyện trực tiếp trong phiên Live.
+- **Kiểm duyệt AI Định kỳ trong lúc Live:** Hệ thống tự động lấy mẫu khung hình và âm thanh mỗi 15–30 giây gửi song song tới AI; nếu phát hiện vi phạm nghiêm trọng sẽ cảnh báo và ngắt luồng phát ngay lập tức.
+
 ---
 
 ### Giai đoạn 2: Mở rộng (Tạo điểm nhấn nâng cao nếu còn thời gian)
 - **Sáng tạo nội dung nâng cao:** Bộ lọc màu (Color Filters), ghép nhạc nền từ thư viện âm thanh, chèn chữ/sticker theo thời gian (Timeline), tính năng **Duet / Stitch**.
 - **Chat nâng cao:** Tạo **nhóm chat**, gửi hình ảnh, sticker và tin nhắn thoại (Voice Message).
 - **Thuật toán gợi ý thông minh (Recommendation):** Xếp hạng video cá nhân hóa dựa trên thời lượng xem thực tế (Watch time), lượt thích, hoàn thành video và lịch sử `#hashtag`.
-- **Phát trực tiếp (Livestream):** Kết nối WebRTC / RTMP kèm bình luận và thả tim trực tiếp.
+- **Livestream nâng cao:** Phòng Live nhiều khách mời (Multi-guest 4 người), lưu lại bản ghi phiên Live (Live Replay) thành video ngắn.
 - **Trang Quản trị (Admin Web Dashboard):** Dành cho quản trị viên duyệt báo cáo vi phạm, ẩn/xóa video xấu, khóa tài khoản vi phạm và xem biểu đồ thống kê hệ thống.
 
 ---
@@ -252,6 +263,9 @@ erDiagram
     CONVERSATIONS ||--o{ MESSAGES : "contains"
     CONVERSATIONS ||--o{ CALL_LOGS : "records"
     USERS ||--o{ CALL_LOGS : "initiates / receives"
+    USERS ||--o{ LIVESTREAMS : "hosts"
+    LIVESTREAMS ||--o{ LIVE_COMMENTS : "has"
+    USERS ||--o{ LIVE_COMMENTS : "writes"
     VIDEOS ||--o{ COMMENTS : "has"
     VIDEOS ||--o{ LIKES : "receives"
     VIDEOS ||--o{ BOOKMARKS : "saved_in"
@@ -386,6 +400,28 @@ erDiagram
         timestamp started_at
         timestamp ended_at
     }
+
+    LIVESTREAMS {
+        uuid id PK
+        uuid host_id FK
+        string title
+        string room_name UK
+        string status "live | ended | terminated_by_ai"
+        int viewer_count
+        int peak_viewers
+        int likes_count
+        timestamp started_at
+        timestamp ended_at
+    }
+
+    LIVE_COMMENTS {
+        uuid id PK
+        uuid livestream_id FK
+        uuid user_id FK
+        string content
+        boolean is_pinned
+        timestamp created_at
+    }
 ```
 
 > [!IMPORTANT]
@@ -443,6 +479,10 @@ Khi bảo vệ hoặc viết báo cáo, đây là những phần kỹ thuật gi
 - **Kiến trúc Signaling & NAT Traversal:** Hai thiết bị trao đổi thông tin kết nối (SDP Offer/Answer & ICE Candidates) qua kênh **WebSocket/Realtime** sẵn có, sau đó truyền âm thanh/hình ảnh trực tiếp qua **WebRTC P2P**. Cần cấu hình **STUN/TURN Server** (như Coturn/Metered) để cuộc gọi không bị rớt khi một bên dùng 4G và bên kia dùng Wi-Fi công ty/trường học.
 - **Đổ chuông khi App tắt / ở nền:** Kết hợp **FCM High-Priority Data Message** (Android) và **VoIP Push / CallKit** (iOS) để đánh thức màn hình cuộc gọi đến tức thì.
 - **Quản lý xung đột phần cứng (Audio/Camera Lifecycle):** Khi có cuộc gọi đến hoặc bắt đầu gọi, hệ thống phải tự động **tạm dừng (pause) `VideoPlayer` trên Feed** để nhường Audio Focus cho cuộc gọi, và giải phóng hoàn toàn Camera/Mic sau khi kết thúc để quay video đăng bài không bị lỗi thiết bị đang bận.
+
+### 9. Kiến trúc Livestream Độ trễ Thấp (< 1s) & Kiểm duyệt AI Định kỳ
+- **Tận dụng hạ tầng LiveKit WebRTC:** Thay vì dùng RTMP truyền thống có độ trễ 5–15 giây (làm người phát và người xem lệch nhịp trả lời bình luận), Echo dùng **SFU (Selective Forwarding Unit) của LiveKit** cho phép phát từ 1 chủ phòng tới hàng trăm người xem với **độ trễ < 1 giây**, đồng thời cho phép nâng cấp 1 người xem lên làm **Co-host** ngay lập tức bằng cách cấp lại quyền `canPublish: true` trong Token.
+- **Kiểm duyệt AI Định kỳ trong lúc Live:** Không chờ người dùng báo cáo mới xử lý; một Worker nền lấy mẫu khung hình và âm thanh mỗi 15–30 giây gửi qua Gemini Flash để phát hiện và ngắt luồng vi phạm tức thì.
 
 ---
 
@@ -592,8 +632,33 @@ Thay vì dùng thủ thuật tâm lý gây nghiện ngắn hạn khiến ngườ
 
 ### F. Thứ tự ưu tiên bổ sung (Để vừa hút người dùng, vừa vừa sức triển khai)
 1. **Làm ngay trong MVP:** Xem Feed không cần đăng nhập (Guest Mode), Lịch sử đã xem (Watch History), Cơ chế phân phối thử nghiệm "Không 0 View" cho video mới, Kiểm duyệt AI báo rõ lý do từ chối.
-2. **Làm ở bản nâng cấp gần (Phase 1.5):** Bộ sưu tập Bookmark theo thư mục, Nút "Làm mới Feed" & Nhắc nghỉ thông minh (Sleep Reminder), Chuỗi Streak bạn bè trong Chat, Trợ lý gợi ý `#hashtag`/Hook AI, Creator Insights cơ bản.
-3. **Làm ở giai đoạn mở rộng (Phase 2):** Xem chung (Watch Together) trong Video Call, Chế độ Nghe nền, Huy hiệu Creator.
+2. **Làm ở bản nâng cấp gần (Phase 1.5):** Bộ sưu tập Bookmark theo thư mục, Nút "Làm mới Feed" & Nhắc nghỉ thông minh (Sleep Reminder), Chuỗi Streak bạn bè trong Chat, Trợ lý gợi ý `#hashtag`/Hook AI, Creator Insights cơ bản, Phát Livestream 1-to-Many (LiveKit).
+3. **Làm ở giai đoạn mở rộng (Phase 2):** Xem chung (Watch Together) trong Video Call, Chế độ Nghe nền, Huy hiệu Creator, Multi-guest Live 4 người.
+
+### G. Phân tích Tâm lý Chi tiết Theo Từng Nhóm Đối tượng (User Segmentation)
+
+Để sản phẩm giải quyết trúng nhu cầu của từng nhóm người dùng khác nhau trên thị trường, dưới đây là bảng phân tích sâu **Nhu cầu cốt lõi — Nỗi bức xúc lớn nhất — Giải pháp của Echo** cho 5 nhóm đối tượng trọng tâm:
+
+1. **Nhóm 1 — Người xem Giải trí & Thụ động (Casual / Lurker Viewers):**
+   - *Họ cần gì:* Mở app xem ngay không cần đăng ký rườm rà; nội dung vui vẻ/thư giãn hợp gu; hình ảnh sắc nét, không bị làm phiền.
+   - *Họ không hài lòng điều gì:* Bị ép đăng nhập mới cho xem; ngập tràn video quảng cáo bán hàng/giỏ hàng; lướt vô thức dẫn đến mệt mỏi và mất ngủ.
+   - *Echo giải quyết:* **Guest Mode** (xem ngay), **Zero Shopping Ads** (100% nội dung thuần túy), **Zen Mode** (ẩn bớt nút bấm) và **Nhắc nghỉ thông minh (Sleep Reminder)**.
+2. **Nhóm 2 — Người xem Tìm kiếm Giá trị & Học hỏi (Intentional / Knowledge Seekers):**
+   - *Họ cần gì:* Tìm đúng video review chân thực, mẹo hay, kiến thức ngắn; lưu trữ phân loại gọn gàng để xem lại; tìm lại được clip vừa lỡ tay vuốt qua.
+   - *Họ không hài lòng điều gì:* Công cụ tìm kiếm kém, bình luận toàn spam; lướt qua mất video hay là không tìm lại được; video thiếu phụ đề khi xem ở nơi công cộng.
+   - *Echo giải quyết:* **Watch History** (lịch sử đã xem), **Bookmark Collections** theo thư mục, **Search 4 tab**, **Interest Chips** chọn chủ đề chủ động và **Auto-Captions tiếng Việt**.
+3. **Nhóm 3 — Nhà sáng tạo Nội dung Mới & Đang phát triển (Emerging Creators):**
+   - *Họ cần gì:* Video đăng lên phải có người xem thật để có động lực; bộ công cụ quay/dựng tiện lợi ngay trong app; hiểu khán giả rời đi ở giây nào; môi trường bình luận văn minh.
+   - *Họ không hài lòng điều gì:* Thuật toán ưu tiên người nổi tiếng khiến người mới bị "0 view"; bị khóa/bóp tương tác âm thầm không rõ lý do; bị công kích trong bình luận; phải chuyển qua app khác để dựng video.
+   - *Echo giải quyết:* Cơ chế **"Không 0 View"** (phân phối thử nghiệm tới 50–100 người đúng gu), **AI Kiểm duyệt minh bạch + Khiếu nại**, **AI Text Guard** lọc bình luận độc hại và **Creator Studio All-in-One** (Grid, Teleprompter, Filters, Insights).
+4. **Nhóm 4 — Người dùng Giao tiếp & Kết nối Bạn bè (Social Connectors):**
+   - *Họ cần gì:* Thấy clip hay là gửi ngay cho bạn thân cùng xem và bình luận; gọi điện/video call mượt mà ngay trong app; biết bạn bè có đang rảnh để nhắn tin nhưng vẫn giữ được quyền riêng tư.
+   - *Họ không hài lòng điều gì:* Gửi link video qua ứng dụng khác bị gián đoạn trải nghiệm; thiếu quyền ẩn trạng thái hoạt động khi muốn ở một mình.
+   - *Echo giải quyết:* Chia sẻ **Video Card** thẳng vào Chat 1-1, **Voice/Video Call PiP**, **Xem chung (Watch Together)**, **Chuỗi Streak 🔥** và công tắc **Bật/Tắt chấm xanh Online**.
+5. **Nhóm 5 — Người phát Trực tiếp & Khán giả Tương tác (Live Streamers & Superfans):**
+   - *Họ cần gì:* Giao lưu trực tiếp với độ trễ cực thấp (< 1 giây) để đọc và phản hồi câu hỏi ngay tức thì; mời bạn bè/fan lên trò chuyện đồng phát; không gian phòng Live sạch sẽ.
+   - *Họ không hài lòng điều gì:* Độ trễ Live cao (nói xong 10 giây sau người xem mới nghe); khung chat trôi nhanh làm lỡ câu hỏi hay; bị tài khoản ảo vào phá/spam.
+   - *Echo giải quyết:* **LiveKit WebRTC Low-Latency (< 1s)**, **Ghim bình luận**, **Co-host giao lưu**, **AI Text Guard** lọc Live Chat và **Periodic Live AI Guard** bảo vệ phòng Live tự động.
 
 ---
 

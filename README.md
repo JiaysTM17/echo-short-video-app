@@ -62,7 +62,12 @@
 - **Kiểm soát quyền riêng tư tin nhắn:** Chọn nhận từ *Mọi người / Chỉ bạn bè / Tắt*, tách **Tin nhắn chờ**, hỗ trợ **Chặn (Block)** và **Báo cáo (Report)**.
 - **Gọi thoại & Gọi video 1-1 (WebRTC / LiveKit):** Đổ chuông ngay cả khi app ở nền, hỗ trợ Mute, Loa ngoài, Đổi Camera, **Picture-in-Picture (PiP)**, tự động tạm dừng `VideoPlayer` trên Feed để nhường Audio Focus và lưu **Lịch sử cuộc gọi** ngay trong luồng chat.
 
-### 2.6. Hệ thống AI Kiểm duyệt Đa tầng Siêu tốc (Pre-publish Gatekeeping)
+### 2.6. Phát trực tiếp & Tương tác Trực tiếp (Livestream 1-to-Many)
+- **Phát sóng độ trễ thấp (< 1 giây qua LiveKit WebRTC):** Hỗ trợ phát trực tiếp, gửi Push Notification cho Follower, theo dõi số người xem đồng thời.
+- **Tương tác trực tiếp:** Live Chat Real-time qua **AI Text Guard (< 200ms)**, thả tim bay đồng bộ, ghim câu hỏi hay lên đầu, và mời người xem lên chia đôi màn hình (**Co-host**).
+- **AI Kiểm duyệt định kỳ trong phiên Live:** Tự động lấy mẫu khung hình và âm thanh mỗi 15–30 giây để phát hiện và ngắt luồng vi phạm ngay lập tức.
+
+### 2.7. Hệ thống AI Kiểm duyệt Đa tầng Siêu tốc (Pre-publish Gatekeeping)
 - **Tầng 1 — Instant Rule Guard (< 10ms):** Chặn từ khóa cấm, link lừa đảo và giới hạn tần suất spam tại API Gateway.
 - **Tầng 2 — Fast Text AI (< 200ms):** Dùng **Gemini Flash-Lite** kiểm duyệt đồng bộ Comment, Tin nhắn Chat và Caption. Đạt -> Lưu DB & Broadcast Real-time ngay lập tức; Vi phạm -> Từ chối và nêu rõ lý do.
 - **Tầng 3 — Parallel Video & Audio AI (1–3 giây):** FFmpeg trích xuất 6–8 **Key-frames** đại diện + âm thanh gửi song song tới **Gemini Flash**. Người dùng không bị khóa màn hình chờ; ngay khi đạt chuẩn, video tự động lên Feed theo thời gian thực. Cho phép **Khiếu nại (Appeal)** minh bạch nếu có nhầm lẫn.
@@ -119,6 +124,9 @@ erDiagram
     CONVERSATIONS ||--o{ MESSAGES : "contains"
     CONVERSATIONS ||--o{ CALL_LOGS : "records"
     USERS ||--o{ CALL_LOGS : "initiates / receives"
+    USERS ||--o{ LIVESTREAMS : "hosts"
+    LIVESTREAMS ||--o{ LIVE_COMMENTS : "has"
+    USERS ||--o{ LIVE_COMMENTS : "writes"
     VIDEOS ||--o{ COMMENTS : "has"
     VIDEOS ||--o{ LIKES : "receives"
     VIDEOS ||--o{ BOOKMARKS : "saved_in"
@@ -199,6 +207,24 @@ erDiagram
         string call_type
         string status
         int duration_sec
+    }
+
+    LIVESTREAMS {
+        uuid id PK
+        uuid host_id FK
+        string title
+        string room_name UK
+        string status
+        int viewer_count
+        int likes_count
+    }
+
+    LIVE_COMMENTS {
+        uuid id PK
+        uuid livestream_id FK
+        uuid user_id FK
+        string content
+        boolean is_pinned
     }
 ```
 
