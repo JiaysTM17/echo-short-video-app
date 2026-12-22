@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <title>Xác nhận mã OTP - {{APP_NAME}}</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f3f5f9; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#1e293b;">
+  <!-- Preheader text (hiển thị xem trước trong hộp thư Gmail) -->
+  <div style="display:none; max-height:0; overflow:hidden; mso-hide:all;">
+    Mã xác nhận OTP của bạn là {{OTP_CODE}}. Mã có hiệu lực trong {{EXPIRY_MINUTES}} phút.
+  </div>
+
+  <!-- Outer Wrapper -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f3f5f9; padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <!-- Main Card -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px; background-color:#ffffff; border-radius:16px; overflow:hidden; box-shadow:0 8px 24px rgba(15, 23, 42, 0.08); border:1px solid #e2e8f0;">
+          
+          <!-- Header Banner -->
+          <tr>
+            <td align="center" style="background-color:#04040c; background-image:linear-gradient(135deg, #04040c 0%, #1e1b4b 45%, #7c3aed 78%, #ec4899 100%); padding:32px 24px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="center">
+                    <div style="display:inline-block; padding:8px 16px; border-radius:999px; background-color:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.2); color:#f8fafc; font-size:12px; font-weight:600; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:12px;">
+                      Xác thực tài khoản
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="color:#ffffff; font-size:24px; font-weight:700; letter-spacing:-0.3px;">
+                    {{APP_NAME}}
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="color:#cbd5e1; font-size:14px; padding-top:6px;">
+                    Nền tảng sáng tạo &amp; chia sẻ video ngắn
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Body Content -->
+          <tr>
+            <td style="padding:36px 32px 28px 32px;">
+              <p style="margin:0 0 14px 0; font-size:16px; line-height:1.6; color:#0f172a; font-weight:600;">
+                Xin chào {{USER_NAME}},
+              </p>
+              <p style="margin:0 0 24px 0; font-size:15px; line-height:1.65; color:#475569;">
+                Cảm ơn bạn đã đăng ký tài khoản tại <strong>{{APP_NAME}}</strong>. Để hoàn tất quá trình xác minh địa chỉ Gmail và bảo vệ tài khoản của bạn, vui lòng nhập mã xác thực (OTP) dưới đây:
+              </p>
+
+              <!-- OTP Box -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
+                <tr>
+                  <td align="center" style="background-color:#f8fafc; border:2px dashed #cbd5e1; border-radius:12px; padding:24px 16px;">
+                    <div style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:1.2px; color:#64748b; margin-bottom:10px;">
+                      Mã xác nhận của bạn
+                    </div>
+                    <div style="font-family:'Courier New', Courier, monospace; font-size:36px; font-weight:800; letter-spacing:10px; color:#0f172a; padding-left:10px;">
+                      {{OTP_CODE}}
+                    </div>
+                    <div style="font-size:13px; color:#e11d48; font-weight:600; margin-top:12px;">
+                      &#9201; Mã có hiệu lực trong {{EXPIRY_MINUTES}} phút
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Security Notice -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#fffbeb; border-left:4px solid #f59e0b; border-radius:6px; margin-bottom:24px;">
+                <tr>
+                  <td style="padding:14px 16px; font-size:13px; line-height:1.6; color:#92400e;">
+                    <strong>Lưu ý bảo mật:</strong> Tuyệt đối <strong>không chia sẻ</strong> mã OTP này cho bất kỳ ai (kể cả nhân viên hỗ trợ). Nếu bạn không thực hiện yêu cầu đăng ký này, hãy bỏ qua email này.
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0; font-size:14px; line-height:1.6; color:#64748b;">
+                Trân trọng,<br />
+                <strong style="color:#0f172a;">Đội ngũ {{APP_NAME}}</strong>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Divider -->
+          <tr>
+            <td style="padding:0 32px;">
+              <div style="height:1px; background-color:#e2e8f0;"></div>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td align="center" style="padding:20px 32px 28px 32px; background-color:#ffffff;">
+              <p style="margin:0 0 6px 0; font-size:12px; line-height:1.5; color:#94a3b8;">
+                Đây là email tự động, vui lòng không trả lời trực tiếp email này.
+              </p>
+              <p style="margin:0; font-size:12px; line-height:1.5; color:#94a3b8;">
+                Cần hỗ trợ? Liên hệ: <a href="mailto:{{SUPPORT_EMAIL}}" style="color:#ec4899; text-decoration:none; font-weight:600;">{{SUPPORT_EMAIL}}</a> &bull; &copy; {{YEAR}} {{APP_NAME}}
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Environment & Secrets (NEVER commit)
+.env
+.env.*
+env.dev.json
+env.prod.json
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Node.js
+node_modules/
+npm-debug.log*
+
+# IDE & OS
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+*.tmp
+~$*.docx
