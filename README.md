@@ -229,10 +229,10 @@ erDiagram
 ```
 
 ### Bộ Công nghệ & Phần mềm Sử dụng
-- **Mobile Frontend:** Flutter (Dart), `flutter_riverpod`, `go_router`, `google_sign_in`, `supabase_flutter`, `flutter_secure_storage`, `video_player` / `media_kit`, `camera`, `video_compress`, `dio`, `gal`, `livekit_client`, `flutter_callkit_incoming`, `firebase_messaging`.
-- **Backend & Database:** Supabase (**PostgreSQL** + Realtime + Presence + **Row-Level Security**) + API Server **Node.js (NestJS/Express)** + **Nodemailer / Resend** (gửi OTP Gmail).
+- **Mobile Frontend:** Flutter (Dart), `flutter_riverpod`, `go_router`, `google_sign_in`, `supabase_flutter`, `flutter_secure_storage`, `video_player` / `media_kit`, `camera`, `video_compress`, `dio`, `gal`, `livekit_client`, `flutter_callkit_incoming`, `firebase_messaging`, `connectivity_plus`, `wakelock_plus`, `permission_handler`.
+- **Backend & Database:** Supabase (**PostgreSQL** + Realtime + Presence + **Row-Level Security**) + API Server **Node.js (NestJS/Express)** (`@supabase/supabase-js`, `zod`, `bcrypt`, `jsonwebtoken`, `google-auth-library`, `nodemailer`, `handlebars`, `@google/genai`, `@aws-sdk/client-s3`, `fluent-ffmpeg`, `livekit-server-sdk`, `firebase-admin`).
 - **Media & AI:** **Cloudflare R2** (miễn phí băng thông tải ra) + **Bunny Stream / FFmpeg** (chuẩn hóa `H.264 yuv420p` 720p HLS) + **Google Gemini API** (`Flash-Lite` & `Flash`).
-- **Công cụ Phát triển & Kiểm thử:** Figma, VS Code, Android Studio + Android SDK + JDK 17, Git/GitHub, Postman, Supabase Studio, **`scrcpy`**, Flutter DevTools.
+- **Công cụ Phát triển & Kiểm thử:** Figma, VS Code, Android SDK (`36.0.0`) + JDK 17/21, Git/GitHub, Postman, Supabase Studio, **`scrcpy`**, Flutter DevTools.
 
 ---
 
@@ -264,8 +264,9 @@ Toàn bộ giao diện Echo đồng bộ theo bảng màu từ logo chính thứ
 ## 6. Cấu trúc Tài liệu & Tài nguyên trong Repository
 
 - [`docs/PRODUCT_ANALYSIS.md`](docs/PRODUCT_ANALYSIS.md) — Bản phân tích toàn diện đề tài Echo (kèm đầy đủ sơ đồ Kiến trúc, ERD, Tâm lý người dùng, Chiến lược khác biệt hóa & Lộ trình).
-- [`docs/TECHNICAL_SPEC.md`](docs/TECHNICAL_SPEC.md) — Đặc tả kỹ thuật chi tiết: Quy trình PC-to-Phone, Sequence Diagrams, PostgreSQL DDL (15 bảng + Index + Trigger + RLS), API Endpoints, Realtime Channels & Bảo mật `.env`.
-- [`docs/Phan_Tich_De_Tai_Echo.docx`](docs/Phan_Tich_De_Tai_Echo.docx) — Báo cáo phân tích toàn diện đề tài Echo (chuẩn Word Times New Roman).
+- [`docs/TECHNICAL_SPEC.md`](docs/TECHNICAL_SPEC.md) — Đặc tả kỹ thuật chi tiết: Quy trình PC-to-Phone, Sequence Diagrams, PostgreSQL DDL (23 bảng + Index + 3 Triggers + RLS), 27+ API Endpoints, 5 Kênh Realtime & Bảo mật `.env`.
+- [`docs/Phan_Tich_De_Tai_Echo_CapNhat.docx`](docs/Phan_Tich_De_Tai_Echo_CapNhat.docx) — Báo cáo phân tích toàn diện đề tài Echo bản mới nhất (đã bổ sung Livestream 1-to-Many, 5 nhóm tâm lý người dùng & kiểm toán Full-Stack, chuẩn Word Times New Roman).
+- [`docs/Phan_Tich_De_Tai_Echo.docx`](docs/Phan_Tich_De_Tai_Echo.docx) — Báo cáo phân tích đề tài Echo (bản gốc).
 - [`docs/Phan_Tich_Ten_Va_Logo_Echo.docx`](docs/Phan_Tich_Ten_Va_Logo_Echo.docx) — Báo cáo phân tích đặt tên thương hiệu Echo và giải phẫu bộ nhận diện Logo chính thức.
 - [`templates/email_otp_template.html`](templates/email_otp_template.html) — Mẫu Email HTML xác thực OTP gửi về Gmail (đồng bộ nhận diện Echo).
 - [`assets/logo/echo_official_logo.jpg`](assets/logo/echo_official_logo.jpg) & [`assets/logo/echo_app_icon.png`](assets/logo/echo_app_icon.png) — Logo chính thức và App Icon 1024×1024 chuẩn PNG.
