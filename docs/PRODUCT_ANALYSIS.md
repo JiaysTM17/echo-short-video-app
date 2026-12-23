@@ -506,6 +506,8 @@ Khi bảo vệ hoặc viết báo cáo, đây là những phần kỹ thuật gi
    - *Cách xử lý:* Trong quá trình code và test UI, chỉ dùng khoảng 5–10 video ngắn (10–15 giây, độ phân giải 720p). Cấu hình Cache HTTP/Disk để không tải lại video đã xem.
 3. **Rủi ro trễ tiến độ do làm tính năng chỉnh sửa video quá phức tạp:**
    - *Cách xử lý:* Không tự viết bộ lọc/ghép nhạc bằng FFmpeg trên mobile ngay từ đầu; hãy hoàn thành luồng "Chọn video -> Cắt ngắn -> Upload" trước.
+4. **Rủi ro trống nội dung ban đầu (Cold-Start) & Bản quyền video mẫu:**
+   - *Cách xử lý:* Tạo sẵn 5–10 tài khoản mẫu (mỗi tài khoản 10–20 video) đánh dấu `is_seed_data = true`. Trong giai đoạn thử nghiệm nội bộ, nếu mượn video từ TikTok bắt buộc ghi rõ nguồn (`@tác_giả_gốc` + link) và gắn thông báo *"Phục vụ phát triển ứng dụng, phi thương mại"*; khi phát hành chính thức lên Store, xóa sạch dữ liệu sưu tầm và thay bằng video tự quay hoặc nguồn miễn phí bản quyền (Pexels/Pixabay/Mixkit) để không vi phạm chính sách App Store / Google Play.
 
 ---
 

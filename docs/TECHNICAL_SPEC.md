@@ -156,6 +156,7 @@ CREATE TABLE users (
     avatar_url TEXT,
     bio VARCHAR(150) DEFAULT '',
     is_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    is_seed_account BOOLEAN NOT NULL DEFAULT FALSE, -- Đánh dấu tài khoản mẫu giai đoạn khởi tạo
     show_active_status BOOLEAN NOT NULL DEFAULT TRUE, -- Bật/tắt chấm xanh Online
     last_active_at TIMESTAMPTZ DEFAULT NOW(),
     followers_count INT NOT NULL DEFAULT 0 CHECK (followers_count >= 0),
@@ -187,6 +188,10 @@ CREATE TABLE videos (
     privacy VARCHAR(20) NOT NULL DEFAULT 'public' CHECK (privacy IN ('public', 'friends', 'private')),
     moderation_status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (moderation_status IN ('pending', 'approved', 'rejected')),
     moderation_reason TEXT,
+    is_seed_data BOOLEAN NOT NULL DEFAULT FALSE,      -- Đánh dấu video mẫu khởi tạo (Cold-start)
+    source_platform VARCHAR(50),                     -- VD: 'Pexels', 'Pixabay', 'TikTok (Demo)'
+    source_author VARCHAR(100),                      -- Tên tác giả gốc bắt buộc ghi nguồn
+    source_url TEXT,                                 -- Link video gốc
     allow_comments BOOLEAN NOT NULL DEFAULT TRUE,
     allow_download BOOLEAN NOT NULL DEFAULT TRUE,
     duration_sec INT NOT NULL CHECK (duration_sec BETWEEN 3 AND 180),
@@ -633,3 +638,13 @@ FOR EACH ROW EXECUTE FUNCTION update_follow_counts();
     - `wakelock_plus`: Giữ màn hình không tự tắt khi đang xem video dài, gọi Video Call hoặc xem Livestream.
     - `permission_handler`: Xin quyền Camera/Micro/Storage/Notification đúng thời điểm (hỗ trợ Android 13+).
     - `shared_preferences` & `intl`: Lưu cấu hình giao diện cục bộ (nhắc nghỉ, tab đang chọn) và định dạng ngày giờ/số lượt xem.
+
+---
+
+## 10. Chiến lược Dữ liệu Khởi tạo (Cold-Start Seeding) & Quy định Nguồn Video
+
+Khi ứng dụng mới ra mắt, nếu chưa có người dùng đăng bài, màn hình Feed sẽ bị trống. Hệ thống hỗ trợ cơ chế **Seed Accounts & Seed Videos** (tạo sẵn 5–10 tài khoản mẫu theo chủ đề, mỗi tài khoản 10–20 video) với nguyên tắc kỹ thuật và pháp lý rõ ràng:
+
+1. **Phân biệt Giai đoạn Thử nghiệm Nội bộ vs Phát hành Chính thống:**
+   - **Giai đoạn Phát triển / Thử nghiệm nội bộ (Dev/Demo):** Nếu sử dụng video sưu tầm từ TikTok để kiểm thử luồng phát và giao diện, bắt buộc điền đầy đủ `is_seed_data = true`, `source_platform = 'TikTok'`, `source_author = '@tac_gia_goc'`, `source_url` và hiển thị rõ trên UI dòng chữ: *"Nội dung sưu tầm phục vụ nghiên cứu & phát triển ứng dụng (phi thương mại). Bản quyền thuộc về tác giả gốc."* Đồng thời tài khoản mẫu phải gắn nhãn **"Tài khoản Mẫu / Sưu tầm"**, tuyệt đối không mạo danh người dùng thật.
+   - **Giai đoạn Phát hành Chính thức (Google Play / App Store):** Apple và Google từ chối duyệt các app chứa nội dung re-up có logo/watermark TikTok hoặc chưa được cấp phép bản quyền. Trước khi phát hành công khai, chạy lệnh dọn sạch dữ liệu sưu tầm (`DELETE FROM users WHERE is_seed_account = TRUE;` — tự động xóa theo `ON DELETE CASCADE`) và thay thế bằng **video tự quay** hoặc nguồn **miễn phí bản quyền thương mại (Royalty-Free / CC0)** như **Pexels Video API, Pixabay Video API, Mixkit** (chất lượng 1080p dọc 9:16, không watermark).
